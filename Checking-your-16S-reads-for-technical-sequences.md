@@ -31,9 +31,13 @@ In the above we see ambiguity codes (e.g. N, H, V, M)  in addition to A, T, C an
 From this we can clearly see that R1 primer sequences are still present in our reads. You’ll notice that they’re not all in exactly the same place across reads, but the majority should be the same, e.g. in this example N=24 is the number of nucleotides from the start of R1 to the end of the primer sequence. We would therefore want to trim off N=24 in our pipeline (so if you’re using the Nextflow dada2 pipeline you would set --trimFor to 24). The above doesn’t tell us how commonly reads have the primer sequence though, lets have a look with the following command that counts the number of occurrences of the specified pattern GCCGCGGTAA:
 
 `grep -o GCCGCGGTAA raw/W097-V1_R1.fastq | wc -l`
+
 247830
+
 And how many reads in total in this file?
+
 `grep -o @M00 raw/W097-V1_R1.fastq | wc -l`
+
 254884
 
 So about 97% of reads have an exact match for this sequence (more if you allow for mismatches).
@@ -42,34 +46,47 @@ Sometimes, depending on the length of the insert we’ll get ‘adapter readthro
 ![adapter readthrough](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/adapter_readthrough_example.png)
 
 If we use the section ‘ATTAGA’ from the RC of R2 primer  we see several sequences with adapter readthrough (but not all will have this):
+
 `egrep --colour ATTAGA W097-V1_R1.fastq`
 
 ![adapater readthrough egrep example](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/adapter_readthrough_example_egrep.png)
 
 From this we can see that we do see adapter readthrough from the R2 primer in at least some of our R1 reads - but in what proportion? Lets check:
+
 `grep -o ATTAGA raw/W097-V1_R1.fastq | wc -l`
+
 448
+
 So quite a small proportion of reads have adapter readthrough in this sample.
 
 Now lets check for primers in our R2 reads, where the R2 primer is GGACTACHVGGGTWTCTAAT. Lets just grab the first few bases GGACTAC (to avoid ambiguous bases):
+
 `egrep --colour GGACTAC W097-V1_R2.fastq`
 
 ![egrep reverse primer R2](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/egrep_example_R2.png)
 
 Here again we see that for the R2 primer, judging from this sample, we need to trim off 25bp (highlighted section) from our reads. Let's see what proportion of reads contain R2 primer:
+
 `grep -o GGACTAC raw/W097-V1_R2.fastq | wc -l`
+
 240297
+
 Total reads:
+
 `grep -o @M00 raw/W097-V1_R2.fastq | wc -l`
+
 254884
+
 So again, about 94% of reads with exact matches to or R2 primer test segment.
 
 Let's also check for primer readthrough in the R2 reads. First get the RC of R1 (TTACCGCGGCKGCTGGCACNNNNN) and then grep in R2 reads:
+
 `egrep --colour TTACCGCGGC W097-V1_R2.fastq `
 
 ![R2 readthrough egrep](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/R2_adapter_readthrough_example_egrep.png)
 
 Again we see adapter readthrough at the tail-end of (some) of the R2 reads (highlighted section), let’s check the proportion of reads affected:
+
 `egrep -o TTACCGCGGC raw/W097-V1_R2.fastq | wc -l`
 
 So very small proportion affected here.
