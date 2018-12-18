@@ -1,4 +1,4 @@
-This interactive exercise is designed to help you check for primer content in you reads in an intuitive manner. Here we use a single sample as an example, but you should check multiple randomly selected samples in your data. This exercise should help you determine the parameters --trimFor --trimRev --truncFor --truncRev for the dada2 pipeline. If primers have already been removed from your data you can set --trimFor and --trimRev to 0 and ignore --truncFor and --truncRev. Alternatively you can use a pattern-matching primer removal software such as cutadapt and perform FastQC before and after primer stripping to confirm complete removal of primer sequences. 
+This interactive exercise is designed to help you check for technical sequences (most commonly primers) in your reads in an intuitive manner. Here we use a single sample as an example, but you should check multiple randomly selected samples in your data. This exercise should help you determine the parameters --trimFor --trimRev --truncFor --truncRev for the dada2 pipeline. If primers have already been removed from your data you can set --trimFor and --trimRev to 0 and ignore --truncFor and --truncRev. Alternatively you can use a pattern-matching primer removal software such as cutadapt and perform FastQC before and after primer stripping to confirm complete removal of primer sequences. 
 
 ### Perform alignment between a few randomly selected read pairs from your data
 You can use the `head` command to quickly get test reads:
@@ -11,9 +11,9 @@ e.g.
 ###### GGCGGGGACTACACGGGTATCTAATCCTGTTCGATACCCGCACCTTCGAGCTTTAGCGTCAGTTGCGCTCCCGTAAGCTGCCTTCGCAATCGGAGTTCGTCATGATATCTAAGCATTTCACCGCTACACCATGAATTCCGCCTACGTTGTGCGCACTCAAGTCTGCCAGTTCGCGCTGCAATCTAAAAGTTGAGCTCTTACATTTCACAACACGCTTAACAAACAGCCTACGCTCCCTTTAAACCCAATAA
 
 Now take these matching R1 and R2 reads above and see how R1 aligns with the reverse complement (RC) of R2:
-First get reverse complement of R2 with this tool: [https://www.bioinformatics.org/sms/rev_comp.html](https://www.bioinformatics.org/sms/rev_comp.html)
+To get the reverse complement of R2 you can use this tool: [https://www.bioinformatics.org/sms/rev_comp.html](https://www.bioinformatics.org/sms/rev_comp.html)
 
-RC of R2 is:
+The RC of R2 is:
 ###### TTATTGGGTTTAAAGGGAGCGTAGGCTGTTTGTTAAGCGTGTTGTGAAATGTAAGAGCTCAACTTTTAGATTGCAGCGCGAACTGGCAGACTTGAGTGCGCACAACGTAGGCGGAATTCATGGTGTAGCGGTGAAATGCTTAGATATCATGACGAACTCCGATTGCGAAGGCAGCTTACGGGAGCGCAACTGACGCTAAAGCTCGAAGGTGCGGGTATCGAACAGGATTAGATACCCGTGTAGTCCCCGCC
 
 The alignment should look something like this:
@@ -23,20 +23,20 @@ From the alignment we can see there’s about a 200bp overlap when aligning R1 a
 * R1: NNNNNGTGCCAGCMGCCGCGGTAA
 * R2: NNNNNGGACTACHVGGGTWTCTAAT
 
-In the above we see ambiguity codes (e.g. N, H, V, M)  in addition to A, T, C and G. For now for simplicity we’ll just grab a section of R1 with no ambiguity codes i.e. ‘GCCGCGGTAA’ Take this string and in terminal use the command ‘egrep’ to look for and highlight this sequence if present in your reads. The command in this case would be:
+In the above we see ambiguity codes (e.g. N, H, V, M)  in addition to A, T, C and G. For now for simplicity we’ll just grab a section of R1 with no ambiguity codes i.e. ‘GCCGCGGTAA’ Take this string and in your unix terminal use the command ‘egrep’ to look for and highlight this sequence if present in your reads. The command in this case would be:
 `egrep --colour GCCGCGGTAA W097-V1_R1.fastq`
 
 ![egrep example](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/egrep_example.png)
 
-From this we can clearly see that R1 primer sequences are still present in our reads. You’ll notice that they’re not all in exactly the same place across reads, but the majority should be the same, e.g. in this example N=24 is the number of nucleotides from the start of R1 to the end of the primer sequence. We would therefore want to trim off N=24 in our pipeline (so if you’re using the Nextflow dada2 pipeline you would set trimFor to 24). The above doesn’t tell us how commonly reads have the primer sequence though, lets have a look with the following command that counts the number of occurrences of the specified pattern GCCGCGGTAA:
+From this we can clearly see that R1 primer sequences are still present in our reads. You’ll notice that they’re not all in exactly the same place across reads, but the majority should be the same, e.g. in this example N=24 is the number of nucleotides from the start of R1 to the end of the primer sequence. We would therefore want to trim off N=24 in our pipeline (so if you’re using the Nextflow dada2 pipeline you would set --trimFor to 24). The above doesn’t tell us how commonly reads have the primer sequence though, lets have a look with the following command that counts the number of occurrences of the specified pattern GCCGCGGTAA:
 
 `grep -o GCCGCGGTAA raw/W097-V1_R1.fastq | wc -l`
 247830
 And how many reads in total in this file?
-`grep -o @ raw/W097-V1_R1.fastq | wc -l`
-814313
+`grep -o @M00 raw/W097-V1_R1.fastq | wc -l`
+254884
 
-So about 30% of reads have an exact match for this sequence (more if you allow for mismatches).
+So about 97% of reads have an exact match for this sequence (more if you allow for mismatches).
 Sometimes, depending on the length of the insert we’ll get ‘adapter readthrough’ where the R2 primer is also read into the R1 read after our desired insert.. If we look at the tail end of the R1 read, we would take the RC of the R2 primer, which is ATTAGAWACCCBDGTAGTCCNNNNN to check for adapter/primer ‘readthrough’. Note that this won’t necessarily be present in all reads. Below an example where, unlike the first alignment of 250bp reads, where we did not see adapter readthrough (because the insert was long enough), in the example below the insert is shorter than expected in which case we will see adapter readthrough, with primer seqs highlighted in yellow.
 
 ![adapter readthrough](https://github.com/kviljoen/16S-rDNA-dada2-pipeline/blob/dev/docs/adapter_readthrough_example.png)
@@ -60,9 +60,9 @@ Here again we see that for the R2 primer, judging from this sample, we need to t
 `grep -o GGACTAC raw/W097-V1_R2.fastq | wc -l`
 240297
 Total reads:
-`grep -o @ raw/W097-V1_R2.fastq | wc -l`
-1139612
-So again, about 21% of reads with exact matches to or R2 primer test segment.
+`grep -o @M00 raw/W097-V1_R2.fastq | wc -l`
+254884
+So again, about 94% of reads with exact matches to or R2 primer test segment.
 
 Let's also check for primer readthrough in the R2 reads. First get the RC of R1 (TTACCGCGGCKGCTGGCACNNNNN) and then grep in R2 reads:
 `egrep --colour TTACCGCGGC W097-V1_R2.fastq `
